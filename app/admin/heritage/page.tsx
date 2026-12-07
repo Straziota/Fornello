@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import PageBackground from '@/components/PageBackground';
 import Toast from '@/components/Toast';
+import { sized } from '@/lib/image-url';
 
 interface Row {
   id: number;
@@ -139,7 +140,7 @@ export default function AdminHeritagePage() {
                     className="rounded-xl px-4 py-3 ring-1 flex items-center gap-3 flex-wrap"
                     style={{ background: 'var(--white)', boxShadow: '0 4px 16px rgba(47,58,50,0.04)' }}>
                   {r.photo_url ? (
-                    <img src={r.photo_url} alt="" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '8px' }} />
+                    <img src={sized(r.photo_url, 96)} alt="" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '8px' }} />
                   ) : (
                     <div style={{ width: '48px', height: '48px', borderRadius: '8px', background: 'var(--cream)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px' }}>👵</div>
                   )}

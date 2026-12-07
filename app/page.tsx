@@ -2,19 +2,31 @@
 import Link from 'next/link';
 import PageBackground from '@/components/PageBackground';
 
+// Tiles point at purpose-made 600x600 crops, not the full-size page
+// backgrounds.
+//
+// The same files served both jobs: a full-bleed page background and a ~190px
+// tile. At 1536x1024 each, twelve of them decoded to roughly 72MB of bitmap on
+// the first screen of the app — six times more pixels per tile than the phone
+// can show — and that decode is what made the home screen slow to respond.
+// The crops come to 16MB and are visually identical at this size.
+//
+// Their names are plain slugs on purpose. "Nonna's kitchen-page.png" was
+// invisible in the app for weeks because an apostrophe survives differently in
+// raw, percent-encoded and HTML-escaped paths; none of these can repeat that.
 const tiles = [
-  { href: '/this-week',      label: 'This Week',       bg: '/backgrounds/this-week-page.png' },
-  { href: '/groceries',      label: 'From the Market', bg: '/backgrounds/groceries-page.png' },
-  { href: '/pantry',         label: 'Pantry',          bg: '/backgrounds/pantry-page-v2.png' },
-  { href: '/recipes',        label: 'Recipes',         bg: '/backgrounds/My recipes-page.png' },
-  { href: '/heritage-kitchen', label: 'Heritage Kitchen', bg: '/backgrounds/Nonna\'s kitchen-page.png' },
-  { href: '/special-occasion', label: 'Special Occasion', bg: '/backgrounds/Special occasion.png' },
-  { href: '/on-the-fly',     label: 'On the Fly',      bg: '/backgrounds/on-the-fly-page.png' },
-  { href: '/something-sweet', label: 'Something Sweet', bg: '/backgrounds/Something Sweet.png' },
-  { href: '/traditions',     label: 'Traditions',      bg: '/backgrounds/Traditions.png' },
-  { href: '/find-a-recipe',  label: 'Find a Recipe',   bg: '/backgrounds/find-a-recipe-page.png' },
-  { href: '/history',        label: 'Archive',         bg: '/backgrounds/Archive-page.png' },
-  { href: '/settings',       label: 'Settings',        bg: '/backgrounds/Settings-page.png' },
+  { href: '/this-week',        label: 'This Week',        bg: '/backgrounds/tiles/this-week.jpg' },
+  { href: '/groceries',        label: 'From the Market',  bg: '/backgrounds/tiles/groceries.jpg' },
+  { href: '/pantry',           label: 'Pantry',           bg: '/backgrounds/tiles/pantry.jpg' },
+  { href: '/recipes',          label: 'Recipes',          bg: '/backgrounds/tiles/recipes.jpg' },
+  { href: '/heritage-kitchen', label: 'Heritage Kitchen', bg: '/backgrounds/tiles/heritage-kitchen.jpg' },
+  { href: '/special-occasion', label: 'Special Occasion', bg: '/backgrounds/tiles/special-occasion.jpg' },
+  { href: '/on-the-fly',       label: 'On the Fly',       bg: '/backgrounds/tiles/on-the-fly.jpg' },
+  { href: '/something-sweet',  label: 'Something Sweet',  bg: '/backgrounds/tiles/something-sweet.jpg' },
+  { href: '/traditions',       label: 'Traditions',       bg: '/backgrounds/tiles/traditions.jpg' },
+  { href: '/find-a-recipe',    label: 'Find a Recipe',    bg: '/backgrounds/tiles/find-a-recipe.jpg' },
+  { href: '/history',          label: 'Archive',          bg: '/backgrounds/tiles/archive.jpg' },
+  { href: '/settings',         label: 'Settings',         bg: '/backgrounds/tiles/settings.jpg' },
 ];
 
 export default function HomePage() {

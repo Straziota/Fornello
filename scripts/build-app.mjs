@@ -168,6 +168,27 @@ if (existsSync(OUT)) {
   // JPEG bytes usually renders and occasionally does not, and a background that
   // silently fails is invisible until someone opens the page.
   if (renamed.length) {
+    // Every spelling a path can take in the built output.
+    //
+    // "Nonna's kitchen-page.png" was missed for weeks because the prerendered
+    // HTML escapes the apostrophe: backgrounds/Nonna&#x27;s kitchen-page.png.
+    // Neither the raw form nor encodeURI matches that, so the home tile kept
+    // pointing at a file the build had just deleted — and the dangling check
+    // below shared the blind spot and reported success. The only background
+    // with an apostrophe in its name was the only one that broke.
+    const htmlEscape = f => f.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    const forms = f => [...new Set([
+      f,
+      encodeURI(f),
+      htmlEscape(f),
+      htmlEscape(encodeURI(f)),
+      // React writes ' as &#x27;; other tooling writes &#39;.
+      f.replace(/'/g, '&#x27;'),
+      f.replace(/'/g, '&#39;'),
+      encodeURI(f).replace(/'/g, '&#x27;'),
+      encodeURI(f).replace(/'/g, '&#39;'),
+    ])];
+
     const swaps = renamed.map(([from, to]) => {
       const rel = f => f.slice(OUT.length);
       return [rel(from), rel(to)];
@@ -177,10 +198,11 @@ if (existsSync(OUT)) {
       let text = readFileSync(file, 'utf8');
       let changed = false;
       for (const [from, to] of swaps) {
-        // Filenames contain spaces, so both the raw and percent-encoded forms
-        // appear in the built output.
-        for (const [a, b] of [[from, to], [encodeURI(from), encodeURI(to)]]) {
-          if (text.includes(a)) { text = text.split(a).join(b); changed = true; }
+        // Filenames contain spaces and apostrophes, so the raw, percent-encoded
+        // and HTML-escaped spellings all appear across html/js/txt output.
+        const fa = forms(from), fb = forms(to);
+        for (let i = 0; i < fa.length; i++) {
+          if (text.includes(fa[i])) { text = text.split(fa[i]).join(fb[i]); changed = true; }
         }
       }
       if (changed) writeFileSync(file, text);
@@ -192,7 +214,11 @@ if (existsSync(OUT)) {
       if (!/\.(html|js|css)$/i.test(file)) continue;
       const text = readFileSync(file, 'utf8');
       for (const [from] of swaps) {
-        if (text.includes(from) || text.includes(encodeURI(from))) dangling++;
+        // Same spellings as the rewrite, or this check cannot see what it missed.
+        if (forms(from).some(f => text.includes(f))) {
+          console.error(`  dangling: ${file.slice(OUT.length)} -> ${from}`);
+          dangling++;
+        }
       }
     }
     if (dangling) throw new Error(`${dangling} reference(s) still point at converted images`);

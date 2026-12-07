@@ -11,6 +11,7 @@ import type { HeritageProfile, HeritageProfileRecipe } from '@/lib/types';
 import { familyKitchenAddHref } from '@/lib/routes';
 import KitchenMembers from '@/components/KitchenMembers';
 import { useLanguage } from '@/components/LanguageProvider';
+import { sized } from '@/lib/image-url';
 
 function toUserRecipe(r: HeritageProfileRecipe, asOriginal = false) {
   // A translated card keeps its own words in `original`. Showing them is the
@@ -258,7 +259,7 @@ export default function ProfileDetailPage({ slug }: { slug: string }) {
                    style={{ boxShadow: '0 4px 16px rgba(47,58,50,0.06)' }}
                    onClick={() => openRecipe(r)}>
                 {image ? (
-                  <img src={image} alt={r.name} className="w-full object-cover block"
+                  <img src={sized(image, 500)} alt={r.name} className="w-full object-cover block"
                        style={{ height: 170, filter: r.original_scan_url && !r.photo_url ? 'sepia(0.2) saturate(1.1)' : 'saturate(1.4) sepia(0.1)' }} />
                 ) : (
                   <div className="w-full flex items-center justify-center" style={{ height: 170, background: 'var(--cream)' }}>

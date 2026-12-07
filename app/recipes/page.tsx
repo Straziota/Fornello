@@ -7,6 +7,7 @@ import ShareButton from '@/components/ShareButton';
 import RecipeCardModal from '@/components/RecipeCardModal';
 import PageBackground from '@/components/PageBackground';
 import { recipeEditHref } from '@/lib/routes';
+import { sized } from '@/lib/image-url';
 
 const MEAL_TYPES = ['Any','🥩 Meat','🍗 Chicken','🦞 Seafood','🍝 Pasta','🥗 Vegetarian','🍜 Soup / Stew','🌮 Mexican','🍣 Asian','🫘 Legumes'];
 
@@ -105,7 +106,7 @@ export default function RecipesPage() {
             {recipes.map(r => (
               <div key={r.id} className="rounded-[22px] p-5 flex flex-col gap-3 ring-1"
                    style={{ background: 'var(--white)', boxShadow: '0 4px 16px rgba(47,58,50,0.06)' }}>
-                {r.photo_url && (<img src={r.photo_url} alt={r.name} onClick={() => setViewRecipe(r)} className="w-full rounded-xl object-cover mb-3 cursor-pointer" style={{ height: "140px", filter: 'saturate(1.5) sepia(0.15) brightness(0.92)' }} />)}<button onClick={() => setViewRecipe(r)} className="text-left hover:opacity-80 transition-opacity">
+                {r.photo_url && (<img src={sized(r.photo_url, 400)} alt={r.name} onClick={() => setViewRecipe(r)} className="w-full rounded-xl object-cover mb-3 cursor-pointer" style={{ height: "140px", filter: 'saturate(1.5) sepia(0.15) brightness(0.92)' }} />)}<button onClick={() => setViewRecipe(r)} className="text-left hover:opacity-80 transition-opacity">
                   <h3 className="text-[19px] leading-tight mb-1" style={{ fontFamily: 'var(--font-lora), serif' }}>
                     {r.name}
                   </h3>

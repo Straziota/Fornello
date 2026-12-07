@@ -6,6 +6,7 @@ import RecipeCardModal from '@/components/RecipeCardModal';
 import Toast from '@/components/Toast';
 import PageBackground from '@/components/PageBackground';
 import { T } from '@/components/T';
+import { sized } from '@/lib/image-url';
 interface KitchenInfo {
   slug: string;
   contributor: string;
@@ -140,7 +141,7 @@ export default function HeritageKitchenSlugPage({ slug }: { slug: string }) {
                  style={{ boxShadow: '0 4px 16px rgba(47,58,50,0.06)' }}
                  onClick={() => setViewRecipe(toUserRecipe(r))}>
               {r.photo_url ? (
-                <img src={r.photo_url} alt={r.name}
+                <img src={sized(r.photo_url, 500)} alt={r.name}
                      className="w-full object-cover block"
                      style={{ height: '170px', filter: 'saturate(1.5) sepia(0.15) brightness(0.92)' }} />
               ) : (
