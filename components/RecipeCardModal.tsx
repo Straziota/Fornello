@@ -1,5 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
+import CloseX from './CloseX';
+import { createPortal } from 'react-dom';
+import { useModalOpen } from '@/lib/use-modal-open';
 import Link from 'next/link';
 import { UserRecipe } from '@/lib/types';
 import { scaleIngredients } from '@/lib/scaling';
@@ -9,6 +12,7 @@ import { convertText, convertIngredient } from '@/lib/unit-convert';
 import ShareButton from './ShareButton';
 import { recipeEditHref } from '@/lib/routes';
 import IngredientSafetyLine from '@/components/IngredientSafetyLine';
+import { printPage } from '@/lib/print-recipe';
 
 interface Props {
   recipe: UserRecipe;
@@ -116,7 +120,7 @@ export default function RecipeCardModal({ recipe, onClose, readOnly, onSave, sav
 
   const handlePrint = () => {
     setShowPrintOptions(false);
-    setTimeout(() => window.print(), 100);
+    setTimeout(() => printPage(), 100);
   };
 
   const tabBtn = (tab: Tab, label: string, isHandwritten?: boolean) => {
@@ -145,8 +149,16 @@ export default function RecipeCardModal({ recipe, onClose, readOnly, onSave, sav
     );
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto flex items-start justify-center p-4 py-8"
+  // Portaled to body, and above the navbar. See the long note in MealModal:
+  // this modal lost its close button on iOS for the same reason — it tied the
+  // sticky navbar at z-50, and the phone's 80px navbar covered a button at
+  // 56px. A portal is the only fix an ancestor stacking context cannot undo.
+  useModalOpen();
+  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
+  useEffect(() => { setPortalHost(document.body); }, []);
+
+  const tree = (
+    <div className="fixed inset-0 z-[9999] overflow-y-auto flex items-start justify-center p-4 py-8"
          style={{ background: 'rgba(30,24,16,0.65)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
 
@@ -185,14 +197,7 @@ export default function RecipeCardModal({ recipe, onClose, readOnly, onSave, sav
           {/* Over the card at the top right, absolute inside the modal so it
               cannot be taken out of the modal's stacking context and lost behind
               the navbar the way a fixed one was. */}
-          <button onClick={onClose} aria-label="Close"
-            className="no-print absolute top-14 md:top-3 right-3 z-20 w-10 h-10 md:w-8 md:h-8 flex items-center justify-center rounded-full transition-opacity hover:opacity-60"
-            style={{
-              color: '#fff', fontSize: '16px',
-              background: 'rgba(61,39,20,0.65)', backdropFilter: 'blur(4px)',
-            }}>
-            ✕
-          </button>
+          <CloseX onClick={onClose} className="no-print" size="w-10 h-10 md:w-8 md:h-8" />
 
           <Divider label="Recipe" />
 
@@ -441,4 +446,6 @@ export default function RecipeCardModal({ recipe, onClose, readOnly, onSave, sav
       </div>
     </div>
   );
+
+  return portalHost ? createPortal(tree, portalHost) : null;
 }

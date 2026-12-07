@@ -1,6 +1,9 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { WeeklyMenu, Meal } from '@/lib/types';
+import { printPage } from '@/lib/print-recipe';
+import { useRouter } from 'next/navigation';
+import CloseX from '@/components/CloseX';
 
 interface LoadedMeal extends Meal {
   ingredients: NonNullable<Meal['ingredients']>;
@@ -37,8 +40,9 @@ export default function PrintWeekPage() {
     };
     window.addEventListener('afterprint', clear);
     setTimeout(clear, 60_000);
-    window.print();
+    printPage();
   };
+  const router = useRouter();
   const [progress, setProgress] = useState(0);
   const [total, setTotal] = useState(0);
   const [ready, setReady] = useState(false);
@@ -199,8 +203,20 @@ export default function PrintWeekPage() {
         }
       `}</style>
 
-      <div className="page">
+      <div className="page" data-print-root>
         <div className="no-print" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '14px', marginBottom: '24px' }}>
+          {/* Back to the week. Inside .no-print, which is display:none under
+              @media print and stripped from the native snapshot, so it can
+              never end up on paper. Positioned in flow rather than pinned to a
+              corner: the toolbar below is right-aligned and a floating button
+              would sit on top of it. */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <CloseX onClick={() => router.push('/this-week')}
+                    position="relative shrink-0" size="w-9 h-9" label="Close print sheet" />
+            <span style={{ fontSize: '12px', color: '#7A847B', letterSpacing: '0.05em' }}>
+              Back to this week
+            </span>
+          </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
             <span style={{ fontSize: '12px', color: '#7A847B', letterSpacing: '0.05em', marginRight: '4px' }}>Include:</span>
             {meals.map(m => {
@@ -252,7 +268,7 @@ export default function PrintWeekPage() {
           </div>
           <button className="print-btn" disabled={translating} onClick={() => {
             document.getElementById('prep-section')!.style.display = 'none';
-            window.print();
+            printPage();
             document.getElementById('prep-section')!.style.display = '';
           }}>🖨 Print Recipes</button>
           <button className="print-btn" disabled={translating} onClick={() => {
@@ -261,7 +277,7 @@ export default function PrintWeekPage() {
             recipes.style.display = 'none';
             prep.style.pageBreakBefore = 'auto';
             prep.style.paddingTop = '0';
-            window.print();
+            printPage();
             recipes.style.display = '';
             prep.style.pageBreakBefore = 'always';
             prep.style.paddingTop = '48px';

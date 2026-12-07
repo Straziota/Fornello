@@ -8,7 +8,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = CAPBridgeViewController()
+        // MainViewController, not CAPBridgeViewController: it is the one that
+        // registers PrinterPlugin in capacitorDidLoad(). The storyboard also
+        // names it, but this line is what actually decides — the window and its
+        // root are built here by hand, so UISceneStoryboardFile never gets a
+        // say. Pointing only the storyboard at it changed nothing at all.
+        window?.rootViewController = MainViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)

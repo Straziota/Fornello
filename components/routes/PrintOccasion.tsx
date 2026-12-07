@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect} from 'react';
 import type { SpecialOccasionResult, OccasionDishRecipe, TimelineBucket } from '@/lib/claude';
+import { printPage } from '@/lib/print-recipe';
 
 interface LoadedDish { course: string; dish: string; recipe: OccasionDishRecipe }
 
@@ -215,7 +216,7 @@ export default function PrintOccasionPage({ id }: { id: string }) {
             </div>
             <button className="print-btn" disabled={translating} onClick={() => {
               document.getElementById('prep-section')!.style.display = 'none';
-              window.print();
+              printPage();
               document.getElementById('prep-section')!.style.display = '';
             }}>🖨 Print Recipes</button>
             <button className="print-btn" disabled={translating} onClick={() => {
@@ -224,7 +225,7 @@ export default function PrintOccasionPage({ id }: { id: string }) {
               recipes.style.display = 'none';
               prep.style.pageBreakBefore = 'auto';
               prep.style.paddingTop = '0';
-              window.print();
+              printPage();
               recipes.style.display = '';
               prep.style.pageBreakBefore = 'always';
               prep.style.paddingTop = '48px';

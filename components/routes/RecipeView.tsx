@@ -6,6 +6,7 @@ import ShareButton from '@/components/ShareButton';
 import { scaleIngredients } from '@/lib/scaling';
 import { recipeEditHref } from '@/lib/routes';
 import IngredientSafetyLine from '@/components/IngredientSafetyLine';
+import { printPage } from '@/lib/print-recipe';
 
 const DIFF_STYLE: Record<string, React.CSSProperties> = {
   Easy:   { background: 'var(--green-lt)', color: 'var(--green)' },
@@ -75,7 +76,7 @@ export default function ViewRecipePage({ id }: { id: string }) {
           style={{ border: '1px solid var(--border)', background: 'rgba(255,255,255,0.7)', color: 'var(--text-2)' }}>
           Edit
         </button>
-        <button onClick={() => window.print()}
+        <button onClick={() => printPage()}
           className="rounded-full px-4 py-2 text-xs uppercase tracking-[0.18em] transition-opacity hover:opacity-80"
           style={{ border: '1px solid var(--border)', background: 'rgba(255,255,255,0.7)', color: 'var(--text-2)' }}>
           Print
