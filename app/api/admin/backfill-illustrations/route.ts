@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminClient } from '@/lib/supabase-admin';
-import { generateIllustration } from '@/lib/illustrate';
+import { generateIllustration, MODEL } from '@/lib/illustrate';
 import { recordUnitCost } from '@/lib/usage';
 
 export const maxDuration = 300;
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
       await adminClient.from('global_recipes').update({ photo_url: out.url }).eq('id', r.id);
       // Company cost — never against a household's ceiling.
       await recordUnitCost({
-        model: 'gpt-image-1', feature: 'illustration:backfill',
+        model: MODEL, feature: 'illustration:backfill',
         unit: 'image', units: 1, costUsd: 0.04, payer: 'company',
       });
       results.push({ name: r.name, url: out.url });

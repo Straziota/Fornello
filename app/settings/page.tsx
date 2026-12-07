@@ -914,6 +914,13 @@ export default function SettingsPage() {
           style={{ border: '1px solid var(--border)', color: 'var(--text-3)', background: 'transparent' }}>
           🗺 <T>Take the app tour again</T>
         </button>
+
+        {/* Quiet, but always there. When someone reports a bug we can ask for
+            this line and know at once whether they are even running the build
+            that contains the fix. */}
+        <p className="text-center text-[11px] pt-2" style={{ color: 'var(--text-3)', opacity: 0.6 }}>
+          Build {process.env.NEXT_PUBLIC_BUILD_STAMP || 'dev'}
+        </p>
       </div>
     </>
   );

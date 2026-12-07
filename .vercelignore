@@ -13,3 +13,8 @@ assets/
 
 # The Capacitor static export. Built locally for the iOS shell, never served.
 app-build
+
+# The native iOS shell. Vercel serves the website; it has no use for the
+# Capacitor project, and ios/build alone is ~357MB of Xcode artifacts that
+# were being uploaded on every deploy — enough to abort the upload outright.
+ios

@@ -16,6 +16,12 @@ import type { NextConfig } from "next";
 // app has no use for a web manifest.
 const isAppBuild = process.env.CAPACITOR_BUILD === '1';
 
+// A visible build stamp. The iOS shell caches aggressively and ships its own
+// copy of the bundle, so "is the fix actually on the phone?" has repeatedly
+// been unanswerable by looking at the app. Settings now shows this, which
+// turns that question into something anyone can read off the screen.
+const BUILD_STAMP = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+
 const nextConfig: NextConfig = isAppBuild
   ? {
       output: 'export',
@@ -29,7 +35,8 @@ const nextConfig: NextConfig = isAppBuild
       trailingSlash: true,
       // The optimizing loader needs a server; there isn't one inside the app.
       images: { unoptimized: true },
+      env: { NEXT_PUBLIC_BUILD_STAMP: BUILD_STAMP },
     }
-  : {};
+  : { env: { NEXT_PUBLIC_BUILD_STAMP: BUILD_STAMP } };
 
 export default nextConfig;

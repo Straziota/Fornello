@@ -23,7 +23,7 @@ import { adminClient } from './supabase-admin';
 //
 // The size and quality parameters are unchanged between the two models, so the
 // prompt and framing work carries over untouched.
-const MODEL = 'gpt-image-2';
+export const MODEL = 'gpt-image-2';
 
 /**
  * The invariant half of the prompt. Everything here is identical for every

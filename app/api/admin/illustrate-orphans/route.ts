@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminClient } from '@/lib/supabase-admin';
-import { generateIllustration } from '@/lib/illustrate';
+import { generateIllustration, MODEL } from '@/lib/illustrate';
 import { recordUnitCost } from '@/lib/usage';
 import { authorizeOps } from '@/lib/ops-auth';
 
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     try {
       const out = await generateIllustration(apiKey, meal);
       await recordUnitCost({
-        model: 'gpt-image-1', feature: 'illustration:orphan',
+        model: MODEL, feature: 'illustration:orphan',
         unit: 'image', units: 1, costUsd: 0.04, payer: 'company',
       });
       // Write it into every menu that contains this dish.
