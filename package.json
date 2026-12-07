@@ -38,14 +38,15 @@
     "test:hydration": "node scripts/hydration-test.mjs",
     "week-one:who": "npx --yes tsx scripts/week-one-preview.mjs",
     "test:grants": "node scripts/grant-coverage.mjs",
-    "prebuild": "node scripts/cron-coverage.mjs && node scripts/grant-coverage.mjs",
+    "prebuild": "node scripts/cron-coverage.mjs && node scripts/grant-coverage.mjs && node scripts/test-hooks-order.mjs",
     "test:image-url": "node --experimental-strip-types scripts/test-image-url.mjs",
     "test:overlay": "node scripts/test-overlay-stacking.mjs",
     "test:modal-navbar": "node scripts/test-modal-navbar.mjs",
     "test:touch-position": "node scripts/test-touch-position.mjs",
     "test:print-paths": "node scripts/test-print-paths.mjs",
     "test:client-nav": "node scripts/test-client-nav.mjs",
-    "test:anthropic-stream": "node scripts/test-anthropic-stream.mjs"
+    "test:anthropic-stream": "node scripts/test-anthropic-stream.mjs",
+    "test:hooks-order": "node scripts/test-hooks-order.mjs"
   },
   "build": {
     "appId": "com.fornello.app",

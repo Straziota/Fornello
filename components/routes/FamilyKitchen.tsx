@@ -59,6 +59,12 @@ export default function ProfileDetailPage({ slug }: { slug: string }) {
   const [inRotation, setInRotation] = useState<Set<string>>(new Set());
   const [busyVisibility, setBusyVisibility] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+  // Declared up here with the rest, never below the early returns. It once sat
+  // beside requestVisibilityChange, after `if (loading) return`, so the loading
+  // render called one hook fewer than the loaded one and React threw "Rendered
+  // more hooks than during the previous render" — every Kitchen crashed to the
+  // error page the moment its data arrived. scripts/test-hooks-order.mjs.
+  const [confirmPublic, setConfirmPublic] = useState(false);
 
   useEffect(() => {
     fetch(`/api/heritage/profiles/${slug}`)
@@ -101,8 +107,6 @@ export default function ProfileDetailPage({ slug }: { slug: string }) {
   // hands a family's photographs and stories to anyone who looks, and cannot be
   // undone at all for whoever already read them. Only the irreversible
   // direction gets a door.
-  const [confirmPublic, setConfirmPublic] = useState(false);
-
   const requestVisibilityChange = () => {
     if (profile?.visibility === 'public') void toggleVisibility();
     else setConfirmPublic(true);

@@ -24,6 +24,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Fornello uses the camera to photograph recipe cards and portraits for your Family Kitchen.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Fornello lets you choose recipe cards and portraits from your photos for your Family Kitchen.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Fornello uses Face ID to unlock the app, so your family’s menus and allergies stay private on a shared phone.</string>
 	<key>UIApplicationSceneManifest</key>
