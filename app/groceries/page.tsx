@@ -8,6 +8,7 @@ import { T } from '@/components/T';
 import { SITE_URL } from '@/lib/site';
 import { categoryIcon, stapleCategory, BUILTIN_CATEGORIES } from '@/lib/categories';
 import { printHtml } from '@/lib/print-recipe';
+import Link from 'next/link';
 
 function CategoryIcon({ src, size = 32 }: { src: string; size?: number }) {
   if (src.startsWith('/')) {
@@ -179,8 +180,8 @@ export default function GroceriesPage() {
       <div className="text-6xl mb-4">🛒</div>
       <h2 className="text-2xl mb-3"><T>No grocery list yet</T></h2>
       <p className="italic" style={{ color: 'var(--text-2)' }}><T>Generate a menu first to see your shopping list.</T></p>
-      <a href="/" className="inline-block mt-5 rounded-full px-5 py-2.5 text-xs uppercase tracking-[0.18em]"
-         style={{ border: '1px solid var(--border)', background: 'rgba(255,255,255,0.7)', color: 'var(--green)' }}>Go to Menu →</a>
+      <Link href="/" className="inline-block mt-5 rounded-full px-5 py-2.5 text-xs uppercase tracking-[0.18em]"
+         style={{ border: '1px solid var(--border)', background: 'rgba(255,255,255,0.7)', color: 'var(--green)' }}>Go to Menu →</Link>
     </div>
   );
 

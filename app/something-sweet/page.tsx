@@ -150,7 +150,7 @@ export default function SomethingSweetPage() {
 
       {/* Full-recipe modal */}
       {loadingRecipe && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center"
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center"
              style={{ background: 'rgba(247,244,238,0.92)' }}>
           <LoadingMessage size="md" />
         </div>

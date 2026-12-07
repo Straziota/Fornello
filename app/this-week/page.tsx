@@ -319,18 +319,18 @@ export default function HomePage() {
               Same tab in the app, new tab on the web, where a print sheet
               replacing the week would be worse. */}
           {menu && (
-            <a href="/print/week" target={isNativeApp() ? undefined : '_blank'}
-              className="rounded-full px-5 py-2.5 text-xs uppercase tracking-[0.18em] backdrop-blur-sm transition-opacity hover:opacity-80"
-              style={{ border: '1px solid var(--border)', background: 'rgba(255,255,255,0.7)', color: 'var(--text-2)', boxShadow: '0 2px 8px rgba(47,58,50,0.06)' }}>
+            <Link href="/print/week" target={isNativeApp() ? undefined : '_blank'}
+              className="rounded-full px-5 py-2.5 text-xs uppercase tracking-[0.18em] transition-opacity hover:opacity-80"
+              style={{ border: '1px solid var(--border)', background: '#FFFFFF', color: 'var(--text-2)', boxShadow: '0 2px 8px rgba(47,58,50,0.06)' }}>
               🖨 <T>Print week</T>
-            </a>
+            </Link>
           )}
           <div className="relative">
             <button onClick={() => setShowVacationPicker(o => !o)}
-              className="rounded-full px-5 py-2.5 text-xs uppercase tracking-[0.18em] backdrop-blur-sm transition-opacity hover:opacity-80"
+              className="rounded-full px-5 py-2.5 text-xs uppercase tracking-[0.18em] transition-opacity hover:opacity-80"
               style={{
                 border: `1px solid ${skipDays.size > 0 ? 'var(--green)' : 'var(--border)'}`,
-                background: skipDays.size > 0 ? 'var(--green-lt)' : 'rgba(255,255,255,0.7)',
+                background: skipDays.size > 0 ? 'var(--green-lt)' : '#FFFFFF',
                 color: skipDays.size > 0 ? 'var(--green)' : 'var(--text-2)',
                 boxShadow: '0 2px 8px rgba(47,58,50,0.06)'
               }}>
@@ -379,8 +379,8 @@ export default function HomePage() {
             )}
           </div>
           <button onClick={generate} data-tour="tour-generate"
-            className="rounded-full px-5 py-2.5 text-xs uppercase tracking-[0.18em] backdrop-blur-sm transition-opacity hover:opacity-80"
-            style={{ border: '1px solid var(--border)', background: 'rgba(255,255,255,0.7)', color: 'var(--green)', boxShadow: '0 2px 8px rgba(47,58,50,0.06)' }}>
+            className="rounded-full px-5 py-2.5 text-xs uppercase tracking-[0.18em] transition-opacity hover:opacity-80"
+            style={{ border: '1px solid var(--border)', background: '#FFFFFF', color: 'var(--green)', boxShadow: '0 2px 8px rgba(47,58,50,0.06)' }}>
             {menu ? <T>Regenerate</T> : <T>Generate</T>}
           </button>
           {/* Beside Generate, not beneath it — wrapping the two in a div made
@@ -477,11 +477,11 @@ export default function HomePage() {
           <p className="mb-6 max-w-sm mx-auto italic" style={{ color: 'var(--text-2)' }}>
             <T>Generate your first week — I&apos;ll plan it around everything you told me.</T>
           </p>
-          <a href="/settings"
+          <Link href="/settings"
             className="inline-block rounded-full px-5 py-2.5 text-xs uppercase tracking-[0.18em]"
-            style={{ border: '1px solid var(--border)', background: 'rgba(255,255,255,0.7)', color: 'var(--green)' }}>
+            style={{ border: '1px solid var(--border)', background: '#FFFFFF', color: 'var(--green)' }}>
             <T>Go to Settings</T> →
-          </a>
+          </Link>
         </div>
       )}
     </>

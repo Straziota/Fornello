@@ -69,9 +69,16 @@ export default function NavBar() {
     border: path === href ? '1px solid var(--border)' : '1px solid transparent',
   });
 
+  // No backdrop-blur on this header, deliberately — it is why the meal modal
+  // lost its close button on iOS for five rounds. backdrop-filter forces the
+  // header into its own compositing layer, and WKWebView paints that layer
+  // last, above a modal that by DOM order should sit on top of it. Desktop
+  // Safari follows the spec and paints the modal above, which is exactly why
+  // the bug only ever reproduced on the phone. The background is already
+  // almost opaque, so the blur was buying nothing worth that.
   return (
-    <header className="sticky top-0 z-50 backdrop-blur-sm"
-            style={{ background: 'rgba(247,244,238,0.92)', borderBottom: '1px solid var(--border-2)' }}>
+    <header data-app-navbar className="sticky top-0 z-50"
+            style={{ background: 'rgba(247,244,238,0.97)', borderBottom: '1px solid var(--border-2)' }}>
 
       {/* 208px of header is a desktop measurement; on a phone it swallowed half
           the screen before the page began. The bar is 80px on mobile and the

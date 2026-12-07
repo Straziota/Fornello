@@ -1,5 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
+import CloseX from './CloseX';
+import { createPortal } from 'react-dom';
+import { useModalOpen } from '@/lib/use-modal-open';
 import { Meal, FeedbackRating, SubstituteResult, Ingredient, Side } from '@/lib/types';
 import { scaleIngredients } from '@/lib/scaling';
 import { useLanguage } from './LanguageProvider';
@@ -10,6 +13,7 @@ import LoadingMessage from './LoadingMessage';
 import WhyThisMeal from '@/components/WhyThisMeal';
 import IngredientSafetyLine from '@/components/IngredientSafetyLine';
 import { printWindow } from '@/lib/print-recipe';
+import { sized } from '@/lib/image-url';
 
 interface Props {
   meal: Meal;
@@ -456,10 +460,29 @@ export default function MealModal({ meal: initialMeal, menuId, dislikedIngredien
   // A quiet parchment panel instead. An absence that looks like an absence is a
   // missing illustration someone can see and report; a convincing photograph of
   // the wrong dish is a lie nobody reports.
-  const imgSrc = meal.photo_url || '';
+  const imgSrc = sized(meal.photo_url, 800);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center md:p-4 overflow-y-auto"
+  // Rendered into document.body, not where it sits in the tree.
+  //
+  // This modal lost its close button on iOS for five rounds of fixes aimed at
+  // the button itself. The button was never broken: the modal root and the
+  // sticky navbar were BOTH z-50, and on a phone the navbar is 80px tall while
+  // the close button sits at 56px — squarely underneath it. A tie on z-index
+  // is broken by paint order, and the navbar's own backdrop-filter promotes it
+  // to a compositing layer that WebKit paints last. Desktop Safari resolved
+  // the tie the other way, which is why it only ever reproduced on the phone.
+  //
+  // Raising z-index alone would not be safe: any ancestor with a transform,
+  // filter or opacity creates a stacking context that traps the modal inside
+  // it, and a transform additionally makes itself the containing block for
+  // fixed-position descendants. A portal to body removes every one of those
+  // failure modes at once — no ancestor can confine what is not a descendant.
+  useModalOpen();
+  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
+  useEffect(() => { setPortalHost(document.body); }, []);
+
+  const tree = (
+    <div className="fixed inset-0 z-[9999] flex items-start justify-center md:p-4 overflow-y-auto"
          style={{ background: 'rgba(0,0,0,0.55)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
 
@@ -498,15 +521,18 @@ export default function MealModal({ meal: initialMeal, menuId, dislikedIngredien
               the modal is above, which includes the navbar.
               
               Clear of the status bar and notch on a phone; the small inset is
-              enough on a desktop window. */}
-          <button onClick={onClose} aria-label="Close"
-            className="absolute top-14 md:top-3 right-3 z-20 w-10 h-10 md:w-9 md:h-9 rounded-full flex items-center justify-center text-lg backdrop-blur-sm"
-            style={{
-              background: 'rgba(30,35,30,0.55)', color: '#fff',
-              border: '1px solid rgba(255,255,255,0.35)',
-            }}>
-            ✕
-          </button>
+              enough on a desktop window.
+
+              No backdrop-blur here, deliberately. It rendered the button
+              invisible in WKWebView while working in desktop Safari — exactly
+              the "it's only the phone" symptom. Two things conspire: WebKit
+              mis-renders backdrop-filter inside an overflow:hidden ancestor
+              with a border-radius (both true of the hero and the card), and
+              Tailwind v4 composes the filter from var(--tw-backdrop-*,) chains
+              whose empty fallbacks older WebKit parses inconsistently. The
+              other two close buttons in the app never had blur and never had
+              the bug. A solid background reads just as well over artwork. */}
+          <CloseX onClick={onClose} />
         </div>
 
         {/* Body */}
@@ -1372,4 +1398,6 @@ export default function MealModal({ meal: initialMeal, menuId, dislikedIngredien
       </div>
     </div>
   );
+
+  return portalHost ? createPortal(tree, portalHost) : null;
 }

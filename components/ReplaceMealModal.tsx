@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import CloseX from './CloseX';
 import { Meal } from '@/lib/types';
 
 const MEAL_TYPES = [
@@ -101,7 +102,7 @@ export default function ReplaceMealModal({ day, menuId, currentMeal, onReplaced,
     : 'Replace whole meal';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center"
+    <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center"
          style={{ background: 'rgba(0,0,0,0.5)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="w-full max-w-lg rounded-t-[24px] md:rounded-[24px] overflow-hidden"
@@ -115,7 +116,7 @@ export default function ReplaceMealModal({ day, menuId, currentMeal, onReplaced,
             )}
             <h2 className="text-xl" style={{ fontFamily: 'AbramoSerif, serif' }}>{title}</h2>
           </div>
-          <button onClick={onClose} style={{ color: 'var(--text-3)', fontSize: '20px' }}>✕</button>
+          <CloseX onClick={onClose} position="relative shrink-0" size="w-9 h-9" />
         </div>
 
         <div className="px-6 py-5">

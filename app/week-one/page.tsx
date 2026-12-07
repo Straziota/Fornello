@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 
 /**
  * The screen the week-one email links to.
@@ -92,11 +93,11 @@ function Inner() {
                 </div>
               ))}
 
-              <a href="/this-week"
+              <Link href="/this-week"
                  className="block text-center rounded-full px-5 py-3 text-sm text-white"
                  style={{ background: 'var(--green)', textDecoration: 'none' }}>
                 See this week
-              </a>
+              </Link>
             </>
           )}
         </div>

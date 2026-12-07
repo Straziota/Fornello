@@ -135,9 +135,27 @@ body {
      not eight because the tightest rows use an 8px gap — this meets its
      neighbour exactly without overlapping it and stealing taps meant for
      something else. */
-  button,
-  [role="button"] {
-    position: relative;
+  /* In @layer base, and that is load-bearing.
+     
+     Unlayered, this rule beat Tailwind's .absolute utility — not on
+     specificity (a class outranks an element selector) but because unlayered
+     styles win over layered ones outright, and Tailwind v4 ships its
+     utilities inside @layer utilities. Every absolutely positioned button in
+     the app silently became position:relative on touch devices, fell back
+     into normal flow, and had its top/right read as offsets from there. The
+     meal modal's close button landed at x:-12 — off the left edge of the
+     screen — which is what made it invisible on a phone while working
+     perfectly in desktop Safari, where (pointer: coarse) never matched.
+     
+     Inside @layer base it does its job for ordinary buttons and yields to any
+     positioning utility, which is the behaviour it always meant to have.
+     Buttons that are already positioned need nothing from it: an absolutely
+     positioned element is a containing block for its own ::after already. */
+  @layer base {
+    button,
+    [role="button"] {
+      position: relative;
+    }
   }
   button::after,
   [role="button"]::after {
@@ -174,3 +192,18 @@ input, select, textarea {
      printed week and recipe cards. */
   body { padding: 0; }
 }
+
+/* While a full-screen modal is open, the navbar is not merely behind it — it
+   is gone.
+   
+   The meal modal lost its close button on iOS for five rounds. The navbar and
+   the modal were both z-50, and the navbar's backdrop-filter put it in its own
+   compositing layer that WKWebView paints last, above a modal that by DOM
+   order should have been on top. Desktop Safari painted it the other way,
+   which is why it only ever reproduced on a phone. Confirmed from the device:
+   the Fornello logo stayed visible over an open recipe.
+   
+   Raising z-index and portaling the modal both make the modal *should* win.
+   This makes the contest not happen at all, which is the only version that
+   cannot regress on a WebKit compositing quirk we do not control. */
+body.modal-open [data-app-navbar] { display: none !important; }

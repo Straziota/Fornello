@@ -1,7 +1,9 @@
 'use client';
 import { useState, useEffect } from 'react';
+import CloseX from '@/components/CloseX';
 import Link from 'next/link';
 import Toast from '@/components/Toast';
+import { sized } from '@/lib/image-url';
 
 interface GlobalRecipe {
   id: number;
@@ -201,7 +203,7 @@ export default function AdminRecipesPage() {
 
       {/* Read-only recipe detail modal */}
       {(selected || loadingDetail) && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center md:p-6 overflow-y-auto"
+        <div className="fixed inset-0 z-[9999] flex items-start justify-center md:p-6 overflow-y-auto"
              style={{ background: 'rgba(0,0,0,0.55)' }}
              onClick={e => e.target === e.currentTarget && closeDetail()}>
           <div className="w-full max-w-2xl md:rounded-[22px] overflow-hidden relative md:mt-4 md:mb-8"
@@ -216,18 +218,14 @@ export default function AdminRecipesPage() {
                 {/* Hero */}
                 {selected.photo_url ? (
                   <div className="relative w-full h-52 overflow-hidden">
-                    <img src={selected.photo_url} alt={selected.name} className="w-full h-full object-cover" />
+                    <img src={sized(selected.photo_url, 800)} alt={selected.name} className="w-full h-full object-cover" />
                     <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(30,35,30,0.7) 0%, transparent 60%)' }} />
                     <div className="absolute bottom-0 left-0 right-0 px-6 pb-5">
                       <h2 className="text-[26px] leading-tight text-white" style={{ fontFamily: 'var(--font-lora), serif' }}>
                         {selected.name}
                       </h2>
                     </div>
-                    <button onClick={closeDetail}
-                      className="absolute top-4 right-4 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-sm"
-                      style={{ background: 'rgba(255,255,255,0.25)', color: '#fff', border: '1px solid rgba(255,255,255,0.3)' }}>
-                      ✕
-                    </button>
+                    <CloseX onClick={closeDetail} position="absolute top-4 right-4 z-20" size="w-9 h-9" />
                   </div>
                 ) : (
                   <div className="flex items-center justify-between px-6 pt-6 pb-2">
@@ -394,7 +392,7 @@ export default function AdminRecipesPage() {
                  style={{ background: 'var(--white)', boxShadow: '0 4px 16px rgba(47,58,50,0.07)' }}
                  onClick={() => openRecipe(recipe.id)}>
               {recipe.photo_url ? (
-                <img src={recipe.photo_url} alt={recipe.name}
+                <img src={sized(recipe.photo_url, 400)} alt={recipe.name}
                      className="w-full h-36 object-cover"
                      style={{ filter: 'saturate(0.85) sepia(0.12)' }} />
               ) : (

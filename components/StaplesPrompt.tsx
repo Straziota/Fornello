@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import CloseX from './CloseX';
 import Link from 'next/link';
 
 /**
@@ -49,11 +50,7 @@ export default function StaplesPrompt() {
           <div onClick={e => e.stopPropagation()}
                className="rounded-[22px] p-8 max-w-sm w-full animate-slide-up"
                style={{ background: 'var(--white)', boxShadow: '0 16px 48px rgba(0,0,0,0.2)', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
-            <button onClick={() => setOpen(false)} aria-label="Close"
-              className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full transition-opacity hover:opacity-60"
-              style={{ color: 'var(--text-3)', fontSize: '18px', lineHeight: 1 }}>
-              ×
-            </button>
+            <CloseX onClick={() => setOpen(false)} position="absolute top-4 right-4 z-20" size="w-8 h-8" />
 
 
             <div className="text-center mb-5">
