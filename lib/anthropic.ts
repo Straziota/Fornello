@@ -20,17 +20,31 @@ export function anthropicClient(opts: ClientOptions): Anthropic {
   const client = new Anthropic(opts);
   const create = client.messages.create.bind(client.messages);
 
-  (client.messages as unknown as Record<string, unknown>).create = async (
+  (client.messages as unknown as Record<string, unknown>).create = (
     ...args: Parameters<typeof create>
   ) => {
-    const result = await create(...args);
-    // Non-streaming calls resolve to a Message carrying model + usage.
-    // Streams resolve to a Stream, which has neither — nothing to record.
-    if (result && typeof result === 'object' && 'usage' in result && 'model' in result) {
-      const msg = result as { model: string; usage: Anthropic.Usage };
-      await recordUsage(msg.model, msg.usage);
-    }
-    return result;
+    // Streaming calls go straight through, untouched.
+    //
+    // create() returns an APIPromise, not a plain Promise, and
+    // messages.stream() calls it and then uses .withResponse() on the result.
+    // Wrapping it in an async function returned a plain Promise and that
+    // method vanished: "messages.create(...).withResponse is not a function".
+    //
+    // On Vercel it did not even surface as an error — the handler simply never
+    // produced a chunk and never finished, so the request hung with no headers
+    // and the UI sat on "Planning your menu…" forever. Special Occasion is the
+    // only caller that streams, which is why it alone was broken.
+    if ((args[0] as { stream?: boolean })?.stream) return create(...args);
+
+    return (async () => {
+      const result = await create(...args);
+      // Non-streaming calls resolve to a Message carrying model + usage.
+      if (result && typeof result === 'object' && 'usage' in result && 'model' in result) {
+        const msg = result as { model: string; usage: Anthropic.Usage };
+        await recordUsage(msg.model, msg.usage);
+      }
+      return result;
+    })();
   };
 
   return client;

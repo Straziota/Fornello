@@ -4,7 +4,9 @@ import { getSettings, saveGlobalRecipeIfNew } from '@/lib/db';
 import { generateOccasionDishRecipe } from '@/lib/claude';
 
 
-export const maxDuration = 30;
+// 30s was under the ~36s a menu generation was measured at; a single recipe is
+// smaller but not by enough to be safe at that ceiling.
+export const maxDuration = 120;
 
 export async function POST(req: NextRequest) {
   const { user, error } = await requireUser('special-occasion:recipe');

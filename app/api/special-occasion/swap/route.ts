@@ -3,7 +3,9 @@ import { requireUser, getAnthropicKey } from '@/lib/auth';
 import { getSettings } from '@/lib/db';
 import { generateOccasionSwapDish } from '@/lib/claude';
 
-export const maxDuration = 30;
+// 30s was under the ~36s a menu generation was measured at; a single recipe is
+// smaller but not by enough to be safe at that ceiling.
+export const maxDuration = 120;
 
 // POST /api/special-occasion/swap → suggest one replacement dish for a course.
 export async function POST(req: NextRequest) {

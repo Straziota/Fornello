@@ -5,6 +5,7 @@ import LoadingMessage from '@/components/LoadingMessage';
 import { SpecialOccasionResult, DaySchedule } from '@/lib/claude';
 import { printOccasionHref } from '@/lib/routes';
 import { isNativeApp } from '@/lib/native';
+import { useRouter } from 'next/navigation';
 
 function Divider({ label }: { label?: string }) {
   return (
@@ -89,11 +90,138 @@ interface DishRecipe {
   makeAheadNote?: string;
 }
 
+/**
+ * Picks recipes off an occasion to keep in the recipe list.
+ *
+ * Two callers, one list. "Save recipes" keeps them and leaves the occasion
+ * alone; "Delete" keeps them on the way out. The dish list, the rules about
+ * what can be kept and the duplicate handling are identical, and splitting
+ * them into two components would mean fixing all of that twice.
+ *
+ * Only dishes with a written recipe can be kept. Until an occasion is
+ * finalized a dish is just a name and a description — saving that would put an
+ * empty recipe in the list that looks real and cooks nothing. Those are listed
+ * but disabled, with the reason given, rather than hidden: "why is my dessert
+ * missing" is a worse question than seeing it greyed out.
+ */
+function KeepRecipesModal({ result, mode, saving, existingNames, onCancel, onConfirm }: {
+  result: SpecialOccasionResult;
+  mode: 'delete' | 'save';
+  saving: boolean;
+  existingNames: Set<string>;
+  onCancel: () => void;
+  onConfirm: (keepIndexes: number[]) => void;
+}) {
+  const deleting = mode === 'delete';
+  const dishes = result.menu ?? [];
+  const norm = (n: string) => n.trim().toLowerCase();
+  const keepable = dishes.map((d, i) => ({ d, i }))
+    .filter(({ d }) => d.selected !== false && !!d.fullRecipe);
+  const unwritten = dishes.map((d, i) => ({ d, i }))
+    .filter(({ d }) => d.selected !== false && !d.fullRecipe);
+
+  const alreadySaved = (d: typeof dishes[number]) =>
+    existingNames.has(norm(d.fullRecipe?.name || d.dish));
+
+  // Deleting ticks everything: the recipes are what you stand to lose by
+  // accident. Saving ticks only what is not already in the list, so pressing
+  // the button twice does not quietly produce a second copy of everything.
+  const [checked, setChecked] = useState<Set<number>>(
+    new Set(keepable.filter(({ d }) => deleting || !alreadySaved(d)).map(k => k.i))
+  );
+  const toggle = (i: number) =>
+    setChecked(prev => { const n = new Set(prev); n.has(i) ? n.delete(i) : n.add(i); return n; });
+
+  const confirmLabel = saving
+    ? (deleting ? 'Working…' : 'Saving…')
+    : deleting
+      ? (checked.size > 0 ? `Keep ${checked.size} and delete` : 'Delete occasion')
+      : (checked.size > 0 ? `Save ${checked.size} to my recipes` : 'Nothing selected');
+
+  return (
+    <div className="fixed inset-0 z-[9999] overflow-y-auto flex items-start justify-center p-4 py-8"
+         style={{ background: 'rgba(30,24,16,0.65)' }}
+         onClick={e => e.target === e.currentTarget && !saving && onCancel()}>
+      <div className="relative w-full max-w-lg"
+           style={{ background: '#FEFAF0', border: '2px solid #C4A265', padding: '5px', fontFamily: 'Georgia, ui-serif, serif', boxShadow: '0 24px 64px rgba(30,20,10,0.35)' }}>
+        <div style={{ border: '1px solid #C4A265', padding: '28px 32px' }}>
+          <h2 style={{ fontSize: '20px', color: '#5B4027', marginBottom: '10px' }}>
+            {deleting ? `Delete \u201C${result.occasionTitle}\u201D?` : 'Save recipes to your list'}
+          </h2>
+          <p style={{ fontSize: '13px', color: '#7A6A55', lineHeight: 1.6, marginBottom: '20px' }}>
+            {deleting
+              ? 'This removes the menu, the timeline and the grocery items for this occasion. It can\u2019t be undone.'
+              : 'Pick the dishes you\u2019d like to keep in your recipe list. The occasion stays exactly as it is.'}
+          </p>
+
+          {keepable.length > 0 && (
+            <>
+              {deleting && (
+                <p style={{ fontSize: '13px', color: '#5B4027', marginBottom: '10px' }}>
+                  Keep any of these recipes in your recipe list?
+                </p>
+              )}
+              <div style={{ marginBottom: unwritten.length ? '14px' : '22px' }}>
+                {keepable.map(({ d, i }) => {
+                  const dupe = alreadySaved(d);
+                  return (
+                    <label key={i}
+                      style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', padding: '8px 0',
+                               borderBottom: '1px dotted #E8D5B0', cursor: saving ? 'default' : 'pointer' }}>
+                      <input type="checkbox" checked={checked.has(i)} disabled={saving}
+                             onChange={() => toggle(i)} style={{ marginTop: '3px', accentColor: '#8B6A42' }} />
+                      <span>
+                        <span style={{ fontSize: '14px', color: '#3D2714' }}>{d.dish}</span>
+                        <span style={{ display: 'block', fontSize: '11px', color: '#A1917B', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                          {d.course}{dupe ? ' \u00b7 already in your recipes' : ''}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {unwritten.length > 0 && (
+            <p style={{ fontSize: '11px', color: '#A1917B', lineHeight: 1.6, marginBottom: '22px', fontStyle: 'italic' }}>
+              {unwritten.length === 1 ? 'One dish has' : `${unwritten.length} dishes have`} no written recipe yet
+              ({unwritten.map(u => u.d.dish).join(', ')}) \u2014 finalize the occasion first if you want to keep
+              {unwritten.length === 1 ? ' it' : ' them'}.
+            </p>
+          )}
+
+          {keepable.length === 0 && unwritten.length === 0 && (
+            <p style={{ fontSize: '12px', color: '#A1917B', marginBottom: '22px', fontStyle: 'italic' }}>
+              There are no recipes on this occasion to keep.
+            </p>
+          )}
+
+          <div className="flex gap-3">
+            <button onClick={onCancel} disabled={saving}
+              className="rounded-full px-5 py-3 text-xs uppercase tracking-[0.18em] transition-opacity hover:opacity-70 disabled:opacity-40"
+              style={{ border: '1px solid #C4A265', color: '#8B6A42', background: 'transparent', fontFamily: 'Georgia, serif', cursor: 'pointer' }}>
+              Cancel
+            </button>
+            <button onClick={() => onConfirm([...checked])}
+              disabled={saving || (!deleting && checked.size === 0)}
+              className="flex-1 py-3 rounded-full uppercase tracking-[0.2em] transition-opacity hover:opacity-80 disabled:opacity-40"
+              style={{ background: deleting ? '#A6543F' : '#8B6A42', color: '#fff', fontSize: '12px', fontFamily: 'Georgia, serif', border: 'none', cursor: 'pointer' }}>
+              {confirmLabel}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 function DishRecipeModal({ dish, recipe, loading, onClose }: {
   dish: string; recipe: DishRecipe | null; loading: boolean; onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto flex items-start justify-center p-4 py-8"
+    <div className="fixed inset-0 z-[9999] overflow-y-auto flex items-start justify-center p-4 py-8"
          style={{ background: 'rgba(30,24,16,0.65)' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
       <div className="relative w-full max-w-xl"
@@ -166,7 +294,7 @@ function DishRecipeModal({ dish, recipe, loading, onClose }: {
   );
 }
 
-function ResultCard({ result, meta, occasionContext, recipesStale, onBack, onEdit, onPrint, onDishClick, onToggleSelect, onSwap, onFinalize, finalizing, swappingIndex, onAddToGroceries, onRemoveFromGroceries, addingGroceries, groceriesAdded, missedDays, onToggleMissed, onClearMissed, onReschedule, rescheduling }: {
+function ResultCard({ result, meta, occasionContext, recipesStale, onBack, onEdit, onPrint, onDelete, onSaveRecipes, onDishClick, onToggleSelect, onSwap, onFinalize, finalizing, swappingIndex, onAddToGroceries, onRemoveFromGroceries, addingGroceries, groceriesAdded, missedDays, onToggleMissed, onClearMissed, onReschedule, rescheduling }: {
   result: SpecialOccasionResult;
   meta: { guests: string; servingTime: string; eventDate: string };
   occasionContext: { occasion: string; guests: number; cuisineTheme?: string };
@@ -174,6 +302,8 @@ function ResultCard({ result, meta, occasionContext, recipesStale, onBack, onEdi
   onBack: () => void;
   onEdit: () => void;
   onPrint: () => void;
+  onDelete: () => void;
+  onSaveRecipes: () => void;
   onDishClick: (dish: string, course: string) => void;
   onToggleSelect: (index: number) => void;
   onSwap: (index: number) => void;
@@ -194,21 +324,40 @@ function ResultCard({ result, meta, occasionContext, recipesStale, onBack, onEdi
   const selectedCount = (result.menu ?? []).filter(m => m.selected !== false).length;
   return (
     <div className="max-w-3xl">
-      <div className="no-print flex items-center justify-between mb-6">
+      {/* Four actions plus a back link do not fit across a phone — at 430px
+          they were squeezing into unreadable slivers. The back link takes its
+          own line and the actions become an even 2x2 grid, which also gives
+          each one a full-height tap target instead of a sliver. Unchanged on
+          desktop, where they fit on one row as before. */}
+      <div className="no-print mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <button onClick={onBack}
-          style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#8B6A42', fontSize: '13px', fontFamily: 'Georgia, serif', letterSpacing: '0.05em' }}>
+          className="self-start"
+          style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#8B6A42', fontSize: '13px', fontFamily: 'Georgia, serif', letterSpacing: '0.05em', padding: 0 }}>
           ← All occasions
         </button>
-        <div className="flex items-center gap-3">
+        <div className="grid grid-cols-2 gap-2 md:flex md:items-center md:gap-3">
           <button onClick={onEdit}
-            className="rounded-full px-4 py-2 text-xs uppercase tracking-[0.18em] transition-opacity hover:opacity-70"
+            className="rounded-full w-full md:w-auto px-3 md:px-4 py-2.5 md:py-2 text-[11px] md:text-xs uppercase tracking-[0.12em] md:tracking-[0.18em] whitespace-nowrap transition-opacity hover:opacity-70"
             style={{ border: '1px solid #C4A265', color: '#8B6A42', background: 'transparent', fontFamily: 'Georgia, serif', cursor: 'pointer' }}>
             Adjust details
           </button>
           <button onClick={onPrint}
-            className="rounded-full px-4 py-2 text-xs uppercase tracking-[0.18em] transition-opacity hover:opacity-70"
+            className="rounded-full w-full md:w-auto px-3 md:px-4 py-2.5 md:py-2 text-[11px] md:text-xs uppercase tracking-[0.12em] md:tracking-[0.18em] whitespace-nowrap transition-opacity hover:opacity-70"
             style={{ border: '1px solid #C4A265', color: '#8B6A42', background: 'transparent', fontFamily: 'Georgia, serif', cursor: 'pointer' }}>
             Print
+          </button>
+          <button onClick={onSaveRecipes}
+            className="rounded-full w-full md:w-auto px-3 md:px-4 py-2.5 md:py-2 text-[11px] md:text-xs uppercase tracking-[0.12em] md:tracking-[0.18em] whitespace-nowrap transition-opacity hover:opacity-70"
+            style={{ border: '1px solid #C4A265', color: '#8B6A42', background: 'transparent', fontFamily: 'Georgia, serif', cursor: 'pointer' }}>
+            Save recipes
+          </button>
+          {/* Deleting is the one irreversible action here, so it keeps its own
+              colour and sits last — away from Save, which is the button
+              immediately above it on a phone. */}
+          <button onClick={onDelete}
+            className="rounded-full w-full md:w-auto px-3 md:px-4 py-2.5 md:py-2 text-[11px] md:text-xs uppercase tracking-[0.12em] md:tracking-[0.18em] whitespace-nowrap transition-opacity hover:opacity-70"
+            style={{ border: '1px solid #D8B4A0', color: '#A6543F', background: 'transparent', fontFamily: 'Georgia, serif', cursor: 'pointer' }}>
+            Delete
           </button>
         </div>
       </div>
@@ -496,7 +645,26 @@ export default function SpecialOccasionPage() {
   const [prepStartDate, setPrepStartDate]   = useState('');
   const [daySchedules, setDaySchedules]     = useState<DaySchedule[]>([]);
   const [eventType, setEventType]           = useState<'served-dinner' | 'hors-doeuvres'>('served-dinner');
+  const router = useRouter();
   const [generating, setGenerating]         = useState(false);
+  // null when closed; otherwise which flavour of the keep-recipes dialog.
+  const [keepMode, setKeepMode]             = useState<'delete' | 'save' | null>(null);
+  const [deleting, setDeleting]             = useState(false);
+  // Names already in the recipe list, so the dialog can avoid silently making
+  // a second copy of a dish that is already saved.
+  const [existingNames, setExistingNames]   = useState<Set<string>>(new Set());
+  const [savedMsg, setSavedMsg]             = useState('');
+
+  // Names already in the recipe list. Fetched once: the Save dialog can be
+  // opened repeatedly, and without this it would happily add a second copy of
+  // a dish that is already there.
+  useEffect(() => {
+    fetch('/api/recipes')
+      .then(r => (r.ok ? r.json() : []))
+      .then((rs: { name?: string }[]) =>
+        setExistingNames(new Set((rs || []).map(r => (r.name || '').trim().toLowerCase()))))
+      .catch(() => { /* duplicate marking is a nicety, not worth failing over */ });
+  }, []);
   const [error, setError]                   = useState('');
   const [finalizing, setFinalizing]         = useState(false);
   const [swappingIndex, setSwappingIndex]   = useState<number | null>(null);
@@ -532,6 +700,95 @@ export default function SpecialOccasionPage() {
 
   const setAllDays = (minutes: number) => setDaySchedules(prev => prev.map(d => ({ ...d, minutes })));
   const setDayMinutes = (date: string, minutes: number) => setDaySchedules(prev => prev.map(d => d.date === date ? { ...d, minutes } : d));
+
+  /**
+   * Keeps the chosen recipes, then deletes the occasion.
+   *
+   * Saves first and deletes second, deliberately. If a save fails the occasion
+   * is still there and we can say so; the other order would destroy the source
+   * and then fail to keep anything, with nothing left to retry from.
+   */
+  const saveSelectedRecipes = async (ev: SavedEvent, keepIndexes: number[]): Promise<string[]> => {
+      const menu = ev.result.menu ?? [];
+      const saved: string[] = [];
+      for (const i of keepIndexes) {
+        const dish = menu[i];
+        const r = dish?.fullRecipe;
+        if (!r) continue;
+        const res = await fetch('/api/recipes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: r.name || dish.dish,
+            cuisine: '',
+            mealType: dish.course || '',
+            serves: r.serves || ev.guests || 0,
+            total_time: r.totalTime || '', prep_time: r.prepTime || '', cook_time: r.cookTime || '',
+            difficulty: r.difficulty || 'Medium',
+            description: r.description || dish.description || '',
+            // Where it came from, so it still makes sense a year later.
+            tags: [ev.result.occasionTitle].filter(Boolean),
+            ingredients: r.ingredients || [],
+            instructions: r.instructions || [],
+            prep_ahead: [r.makeAheadNote || dish.makeAheadNote || ''].filter(Boolean),
+            source: ev.result.occasionTitle || ev.occasion || 'Special occasion',
+          }),
+        });
+        if (!res.ok) throw new Error(`Couldn't save ${dish.dish} (${res.status})`);
+        saved.push(dish.dish);
+      }
+      return saved;
+  };
+
+  /**
+   * Keeps the chosen recipes and deletes the occasion.
+   *
+   * Saves first and deletes second, deliberately. If a save fails the occasion
+   * is still there and we can say so; the other order would destroy the source
+   * and then fail to keep anything, with nothing left to retry from.
+   */
+  const deleteOccasionKeeping = async (keepIndexes: number[]) => {
+    if (!activeEvent) return;
+    setDeleting(true);
+    setError('');
+    try {
+      const saved = await saveSelectedRecipes(activeEvent, keepIndexes);
+      const del = await fetch(`/api/special-occasion/${activeEvent.id}`, { method: 'DELETE' });
+      if (!del.ok) throw new Error(`Kept ${saved.length} recipe(s), but deleting the occasion failed.`);
+
+      setEvents(prev => prev.filter(ev => ev.id !== activeEvent.id));
+      setKeepMode(null);
+      setActiveEvent(null);
+      setView('list');
+      fetchEvents();
+    } catch (e: any) {
+      setError(String(e?.message || e).slice(0, 160));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  /** Keeps the chosen recipes and leaves the occasion exactly as it is. */
+  const saveRecipesOnly = async (keepIndexes: number[]) => {
+    if (!activeEvent) return;
+    setDeleting(true);
+    setError('');
+    try {
+      const saved = await saveSelectedRecipes(activeEvent, keepIndexes);
+      // Fold the new names in so reopening the dialog shows them as already
+      // saved rather than offering to add them a second time.
+      setExistingNames(prev => new Set([...prev, ...saved.map(n => n.trim().toLowerCase())]));
+      setKeepMode(null);
+      setSavedMsg(saved.length === 1
+        ? `\u201C${saved[0]}\u201D saved to your recipes`
+        : `${saved.length} recipes saved to your list`);
+      setTimeout(() => setSavedMsg(''), 6000);
+    } catch (e: any) {
+      setError(String(e?.message || e).slice(0, 160));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const deleteEvent = async (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -591,17 +848,57 @@ export default function SpecialOccasionPage() {
     setGenerating(true);
     setError('');
     try {
-      const res = await fetch('/api/special-occasion', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ occasion, title, guests: Number(guests) || 0, servingTime, cuisineTheme, dietaryNotes, mustHaveDishes, eventDate, prepStartDate, daySchedules, eventType, editId: editingId }),
-      });
-      if (!res.ok) throw new Error('Failed');
-      // Drain stream — generation + DB save happen server-side
-      const reader = res.body!.getReader();
-      while (true) {
-        const { done } = await reader.read();
-        if (done) break;
+      // Bounded, and loud when it fails.
+      //
+      // This used to hang forever: the response is streamed, the client drains
+      // it to know the server has finished saving, and a stalled stream left
+      // reader.read() pending with no error and the spinner spinning.
+      //
+      // Generation was measured at ~36s for a menu for eight, so the wait is
+      // genuinely long and the ceiling has to be generous. The route allows
+      // 300s; this gives up a little before that, so the user gets a sentence
+      // rather than a spinner that never stops.
+      const abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), 280_000);
+
+      let received = 0;
+      try {
+        const res = await fetch('/api/special-occasion', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ occasion, title, guests: Number(guests) || 0, servingTime, cuisineTheme, dietaryNotes, mustHaveDishes, eventDate, prepStartDate, daySchedules, eventType, editId: editingId }),
+          signal: abort.signal,
+        });
+        if (!res.ok) throw new Error(`Server said ${res.status}`);
+        if (!res.body) throw new Error('No response body');
+
+        // Drain the stream — generation and the DB save both happen server-side,
+        // and the stream closing is what tells us the save is done.
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let tail = '';
+        let sawError = false;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          received += value?.length || 0;
+          // The route appends __ERROR__ if generation threw.
+          tail = (tail + decoder.decode(value, { stream: true })).slice(-32);
+          if (tail.includes('__ERROR__')) sawError = true;
+        }
+        // How much arrived separates "never connected" from "streamed, then
+        // stalled on the save" — worth knowing before guessing at a fix.
+        console.log(`[occasion] stream complete, ${received} bytes`);
+        if (sawError) throw new Error('The menu generator failed server-side.');
+      } catch (e: any) {
+        if (e?.name === 'AbortError') {
+          throw new Error(received
+            ? `Timed out after the menu started arriving (${received} bytes). It may have saved — check your occasions.`
+            : 'Timed out before the server sent anything.');
+        }
+        throw e;
+      } finally {
+        clearTimeout(timer);
       }
       // Re-fetch from DB so we always display the saved canonical data
       const updated = await fetch('/api/special-occasion');
@@ -613,8 +910,10 @@ export default function SpecialOccasionPage() {
       if (target) { setActiveEvent(target); setView('result'); }
       setEditingId(null);
       setConfirmRegen(false);
-    } catch {
-      setError('Something went wrong — please try again.');
+    } catch (e: any) {
+      const detail = String(e?.message || e).slice(0, 160);
+      console.log(`[occasion] failed: ${detail}`);
+      setError(`Couldn't create the menu — ${detail}`);
     } finally {
       setGenerating(false);
     }
@@ -1091,9 +1390,21 @@ export default function SpecialOccasionPage() {
       )}
 
       {/* Result view */}
+      {view === 'result' && activeEvent && keepMode && (
+        <KeepRecipesModal
+          result={activeEvent.result}
+          mode={keepMode}
+          saving={deleting}
+          existingNames={existingNames}
+          onCancel={() => setKeepMode(null)}
+          onConfirm={keepMode === 'delete' ? deleteOccasionKeeping : saveRecipesOnly}
+        />
+      )}
+
       {view === 'result' && activeEvent && (
         <div id="occasion-result">
           {error && <p className="no-print" style={{ color: '#c0392b', fontSize: '13px', marginBottom: '12px', textAlign: 'center' }}>{error}</p>}
+          {savedMsg && <p className="no-print" style={{ color: '#5B7A52', fontSize: '13px', marginBottom: '12px', textAlign: 'center' }}>✓ {savedMsg}</p>}
           <ResultCard
             result={activeEvent.result}
             meta={{ guests: activeEvent.guests?.toString() || '', servingTime: activeEvent.serving_time || '', eventDate: activeEvent.event_date || '' }}
@@ -1103,11 +1414,16 @@ export default function SpecialOccasionPage() {
               && activeEvent.result.recipesServeGuests !== (activeEvent.guests || 0)}
             onBack={() => { fetchEvents(); setView('list'); }}
             onEdit={editDetails}
-            // Same tab in the app: window.open on a WKWebView opens nothing at
-            // all, so this button silently did nothing there.
+            onDelete={() => setKeepMode('delete')}
+            onSaveRecipes={() => setKeepMode('save')}
+            // window.open does nothing in a WKWebView, so the app needs its own
+            // path — but window.location.href is a full document navigation,
+            // which reboots the whole Capacitor bundle and lands the user back
+            // on the home screen. That is the bug that made "Print week" look
+            // like a crash. Client-side routing keeps the app alive.
             onPrint={() => {
               const href = printOccasionHref(activeEvent.id);
-              if (isNativeApp()) window.location.href = href;
+              if (isNativeApp()) router.push(href);
               else window.open(href, '_blank');
             }}
             onDishClick={handleDishClick}
